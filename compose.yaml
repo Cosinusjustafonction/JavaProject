@@ -1,1 +1,9 @@
-services: {}
+services:
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: avnadmin
+      POSTGRES_PASSWORD: AVNS_FJl3j2WVAKkTyo9Oj2T
+      POSTGRES_DB: defaultdb
+    ports:
+      - "5432:5432"

@@ -20,8 +20,30 @@ const LoginPage: React.FC = () => {
                 usernameOrEmail: username, 
                 password 
             });
-            localStorage.setItem('token', response.data.accessToken);
-            navigate('/dashboard');
+            const data = response.data.data || response.data;
+            localStorage.setItem('token', data.accessToken);
+            localStorage.setItem('username', username); // Store username for display
+            if (data.role) {
+                localStorage.setItem('role', data.role);
+            }
+            if (data.studentId) {
+                localStorage.setItem('studentId', data.studentId);
+            }
+            if (data.teacherId) {
+                localStorage.setItem('teacherId', data.teacherId);
+            }
+            if (data.userId) {
+                localStorage.setItem('userId', data.userId);
+            }
+            
+            // Redirect based on role
+            if (data.role === 'ETUDIANT') {
+                navigate('/student-portal');
+            } else if (data.role === 'ENSEIGNANT') {
+                navigate('/teacher-portal');
+            } else {
+                navigate('/dashboard');
+            }
         } catch (err: any) {
             setError('Invalid credentials');
         }

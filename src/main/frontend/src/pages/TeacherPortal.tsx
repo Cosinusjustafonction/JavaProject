@@ -97,7 +97,6 @@ const TeacherPortal: React.FC = () => {
   
   // Absence marking state
   const [selectedScheduleForAbsence, setSelectedScheduleForAbsence] = useState<any>(null);
-  const [absenceDate, setAbsenceDate] = useState<string>('');
   const [classStudents, setClassStudents] = useState<any[]>([]);
   const [selectedAbsentStudents, setSelectedAbsentStudents] = useState<Set<string>>(new Set());
   const [absenceLoading, setAbsenceLoading] = useState(false);
@@ -747,16 +746,26 @@ const TeacherPortal: React.FC = () => {
               <CheckCircleIcon sx={{ color: '#10B981' }} /> Mark Student Absences for Past Classes
             </Typography>
             
-            {/* Step 1: Select Schedule */}
+            {/* Step 1: Select Past Class */}
             <Box sx={{ mb: 4 }}>
               <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 2 }}>
-                Step 1: Select a class from your schedule
+                Select a past class to mark absences
               </Typography>
-              {(portalData?.schedules?.length || 0) === 0 ? (
-                <Alert severity="info">No schedules available</Alert>
+              {(portalData?.schedules?.filter((s: any) => s.jourSemaine && new Date(s.jourSemaine) < new Date()).length || 0) === 0 ? (
+                <Alert severity="info">No past classes available. You can only mark absences for classes that have already occurred.</Alert>
               ) : (
                 <Grid container spacing={2}>
-                  {portalData?.schedules?.map((schedule: any, i: number) => (
+                  {portalData?.schedules
+                    ?.filter((schedule: any) => {
+                      // Filter for past classes only
+                      if (!schedule.jourSemaine) return false;
+                      const scheduleDate = new Date(schedule.jourSemaine);
+                      const today = new Date();
+                      // Set today to start of day for fair comparison
+                      today.setHours(0, 0, 0, 0);
+                      return scheduleDate < today;
+                    })
+                    ?.map((schedule: any, i: number) => (
                     <Grid item xs={12} md={6} key={schedule.id || i}>
                       <Card 
                         sx={{ 
@@ -771,16 +780,24 @@ const TeacherPortal: React.FC = () => {
                           setSelectedScheduleForAbsence(schedule);
                           setClassStudents([]);
                           setSelectedAbsentStudents(new Set());
-                          setAbsenceDate('');
                         }}
                       >
                         <CardContent>
-                          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
                             <Box>
                               <Chip label={schedule.jourSemaine} size="small" sx={{ mb: 1, fontWeight: 600 }} />
+                            </Box>
+                            <Chip 
+                              label="Past" 
+                              size="small" 
+                              sx={{ bgcolor: '#DBEAFE', color: '#0369A1', fontWeight: 600 }}
+                            />
+                          </Box>
+                          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <Box>
                               <Typography variant="h6">{schedule.module?.nom || 'Module'}</Typography>
                               <Typography variant="body2" sx={{ color: '#64748B' }}>
-                                {schedule.heureDebut} - {schedule.heureFin}
+                                {schedule.heureDebut} - {schedule.heureFin} • Week {schedule.semaine}
                               </Typography>
                               <Typography variant="caption" sx={{ color: '#94A3B8' }}>
                                 Group: {schedule.groupeId}
@@ -800,78 +817,64 @@ const TeacherPortal: React.FC = () => {
 
             {selectedScheduleForAbsence && (
               <>
-                {/* Step 2: Select Date */}
+                {/* Step 2: Select Students */}
                 <Box sx={{ mb: 4, p: 2, bgcolor: '#F8FAFC', borderRadius: 2 }}>
                   <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 2 }}>
-                    Step 2: Select date of the class
+                    Selected: {selectedScheduleForAbsence.module?.nom} • {selectedScheduleForAbsence.jourSemaine} {selectedScheduleForAbsence.heureDebut}
                   </Typography>
-                  <TextField
-                    type="date"
-                    value={absenceDate}
-                    onChange={(e) => setAbsenceDate(e.target.value)}
-                    fullWidth
-                    InputLabelProps={{ shrink: true }}
-                    inputProps={{ max: new Date().toISOString().split('T')[0] }}
-                  />
-                </Box>
-
-                {/* Step 3: Select Students */}
-                {absenceDate && (
-                  <Box sx={{ mb: 4, p: 2, bgcolor: '#F8FAFC', borderRadius: 2 }}>
-                    <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 2 }}>
-                      Step 3: Mark absent students
-                    </Typography>
-                    {absenceLoading ? (
-                      <CircularProgress />
-                    ) : classStudents.length === 0 ? (
-                      <Alert severity="info">
-                        Click "Load Students" to fetch the list of students in this class
-                      </Alert>
-                    ) : (
-                      <Box sx={{ maxHeight: 400, overflow: 'auto', border: '1px solid #E2E8F0', borderRadius: 2, p: 2 }}>
-                        {classStudents.map((student: any) => (
-                          <Box
-                            key={student.id}
-                            sx={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              p: 1.5,
-                              borderRadius: 1,
-                              bgcolor: selectedAbsentStudents.has(student.id) ? '#FEF3C7' : 'transparent',
-                              '&:hover': { bgcolor: '#F8FAFC' }
+                  <Typography variant="body2" sx={{ color: '#64748B', mb: 3 }}>
+                    Mark absent students for this class (date: {selectedScheduleForAbsence.jourSemaine})
+                  </Typography>
+                  {absenceLoading ? (
+                    <CircularProgress />
+                  ) : classStudents.length === 0 ? (
+                    <Alert severity="info">
+                      Click "Load Students" to fetch the list of students in this class
+                    </Alert>
+                  ) : (
+                    <Box sx={{ maxHeight: 400, overflow: 'auto', border: '1px solid #E2E8F0', borderRadius: 2, p: 2 }}>
+                      {classStudents.map((student: any) => (
+                        <Box
+                          key={student.id}
+                          sx={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            p: 1.5,
+                            borderRadius: 1,
+                            bgcolor: selectedAbsentStudents.has(student.id) ? '#FEF3C7' : 'transparent',
+                            '&:hover': { bgcolor: '#F8FAFC' }
+                          }}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={selectedAbsentStudents.has(student.id)}
+                            onChange={(e) => {
+                              const newSet = new Set(selectedAbsentStudents);
+                              if (e.target.checked) {
+                                newSet.add(student.id);
+                              } else {
+                                newSet.delete(student.id);
+                              }
+                              setSelectedAbsentStudents(newSet);
                             }}
-                          >
-                            <input
-                              type="checkbox"
-                              checked={selectedAbsentStudents.has(student.id)}
-                              onChange={(e) => {
-                                const newSet = new Set(selectedAbsentStudents);
-                                if (e.target.checked) {
-                                  newSet.add(student.id);
-                                } else {
-                                  newSet.delete(student.id);
-                                }
-                                setSelectedAbsentStudents(newSet);
-                              }}
-                              style={{ marginRight: 12, cursor: 'pointer', width: 18, height: 18 }}
-                            />
-                            <Box sx={{ flex: 1 }}>
-                              <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                                {student.prenom} {student.nom}
-                              </Typography>
-                              <Typography variant="caption" sx={{ color: '#94A3B8' }}>
-                                {student.email}
-                              </Typography>
-                            </Box>
-                            {selectedAbsentStudents.has(student.id) && (
-                              <Chip label="Absent" size="small" sx={{ bgcolor: '#FCD34D', color: '#92400E', fontWeight: 600 }} />
-                            )}
+                            style={{ marginRight: 12, cursor: 'pointer', width: 18, height: 18 }}
+                          />
+                          <Box sx={{ flex: 1 }}>
+                            <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                              {student.prenom} {student.nom}
+                            </Typography>
+                            <Typography variant="caption" sx={{ color: '#94A3B8' }}>
+                              {student.email}
+                            </Typography>
                           </Box>
-                        ))}
-                      </Box>
-                    )}
-                  </Box>
-                )}
+                          {selectedAbsentStudents.has(student.id) && (
+                            <Chip label="Absent" size="small" sx={{ bgcolor: '#FCD34D', color: '#92400E', fontWeight: 600 }} />
+                          )}
+                        </Box>
+                      ))}
+                    </Box>
+                  )}
+                </Box>
 
                 {/* Action Buttons */}
                 <Box sx={{ display: 'flex', gap: 2, justifyContent: 'flex-end' }}>
@@ -881,12 +884,11 @@ const TeacherPortal: React.FC = () => {
                       setSelectedScheduleForAbsence(null);
                       setClassStudents([]);
                       setSelectedAbsentStudents(new Set());
-                      setAbsenceDate('');
                     }}
                   >
                     Reset
                   </Button>
-                  {classStudents.length === 0 && absenceDate && (
+                  {classStudents.length === 0 && (
                     <Button
                       variant="contained"
                       onClick={async () => {
@@ -924,7 +926,7 @@ const TeacherPortal: React.FC = () => {
                           }, {
                             params: {
                               scheduleId: selectedScheduleForAbsence.id,
-                              date: absenceDate,
+                              date: selectedScheduleForAbsence.jourSemaine,
                               teacherId: teacherId
                             }
                           });
@@ -939,7 +941,6 @@ const TeacherPortal: React.FC = () => {
                           setSelectedScheduleForAbsence(null);
                           setClassStudents([]);
                           setSelectedAbsentStudents(new Set());
-                          setAbsenceDate('');
                         } catch (err: any) {
                           console.error('Error marking absences:', err);
                           setSnackbar({

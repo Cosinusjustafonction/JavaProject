@@ -62,6 +62,12 @@ public class AssignmentSubmission {
     
     @Column(name = "is_late")
     private Boolean isLate = false;
+
+    @Column(name = "deleted")
+    private Boolean deleted = false;
+
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
     
     public AssignmentSubmission() {}
     
@@ -76,6 +82,7 @@ public class AssignmentSubmission {
         if (isLate == null) {
             isLate = false;
         }
+        this.deleted = false;
     }
     
     // Getters and Setters
@@ -120,4 +127,9 @@ public class AssignmentSubmission {
     
     public Boolean getIsLate() { return isLate; }
     public void setIsLate(Boolean isLate) { this.isLate = isLate; }
+    
+    public Boolean getDeleted() { return deleted; }
+    public void setDeleted(Boolean deleted) { this.deleted = deleted; }
+    public LocalDateTime getDeletedAt() { return deletedAt; }
+    public void setDeletedAt(LocalDateTime deletedAt) { this.deletedAt = deletedAt; }
 }

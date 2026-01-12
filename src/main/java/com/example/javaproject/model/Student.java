@@ -45,11 +45,18 @@ public class Student {
     @Enumerated(EnumType.STRING)
     private StudentStatus statut;
 
+    @Column(name = "deleted")
+    private Boolean deleted = false;
+
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
+
     public Student() {}
 
     @PrePersist
     protected void onCreate() {
         dateInscription = LocalDateTime.now();
+        this.deleted = false;
     }
 
     public UUID getId() { return id; }
@@ -74,4 +81,8 @@ public class Student {
     public void setDateInscription(LocalDateTime dateInscription) { this.dateInscription = dateInscription; }
     public StudentStatus getStatut() { return statut; }
     public void setStatut(StudentStatus statut) { this.statut = statut; }
+    public Boolean getDeleted() { return deleted; }
+    public void setDeleted(Boolean deleted) { this.deleted = deleted; }
+    public LocalDateTime getDeletedAt() { return deletedAt; }
+    public void setDeletedAt(LocalDateTime deletedAt) { this.deletedAt = deletedAt; }
 }

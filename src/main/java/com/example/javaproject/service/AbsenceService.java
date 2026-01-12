@@ -83,10 +83,31 @@ public class AbsenceService {
     @Transactional
     public void deleteAbsence(UUID id) {
         logger.debug("Deleting absence with ID: {}", id);
-        if (!absenceRepository.existsById(id)) {
-            throw new ResourceNotFoundException("Absence", "id", id);
-        }
-        absenceRepository.deleteById(id);
-        logger.info("Absence deleted successfully with ID: {}", id);
+        Absence absence = absenceRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Absence", "id", id));
+        
+        // Soft delete: mark as deleted instead of physical deletion
+        absence.setDeleted(true);
+        absence.setDeletedAt(LocalDateTime.now());
+        absenceRepository.save(absence);
+        logger.info("Absence soft-deleted successfully with ID: {}", id);
+    }
+
+    @Transactional
+    public void restoreAbsence(UUID id) {
+        logger.debug("Restoring deleted absence with ID: {}", id);
+        Absence absence = absenceRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Absence", "id", id));
+        
+        // Restore: undo soft delete
+        absence.setDeleted(false);
+        absence.setDeletedAt(null);
+        absenceRepository.save(absence);
+        logger.info("Absence restored successfully with ID: {}", id);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Absence> getDeletedAbsences() {
+        return absenceRepository.findAllDeleted();
     }
 }

@@ -83,11 +83,28 @@ public class AbsenceController {
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "Delete absence", description = "Deletes an absence record")
+    @Operation(summary = "Delete absence", description = "Soft deletes an absence record (kept in database for backup)")
     public ResponseEntity<ApiResponse<Void>> deleteAbsence(
             @Parameter(description = "Absence ID") @PathVariable UUID id) {
-        logger.debug("DELETE /api/v1/absences/{} - Deleting absence", id);
+        logger.debug("DELETE /api/v1/absences/{} - Soft deleting absence", id);
         absenceService.deleteAbsence(id);
-        return ResponseEntity.ok(ApiResponse.success("Absence deleted successfully", null));
+        return ResponseEntity.ok(ApiResponse.success("Absence deleted successfully (backup preserved)", null));
+    }
+
+    @PostMapping("/{id}/restore")
+    @Operation(summary = "Restore deleted absence", description = "Restores a soft-deleted absence record")
+    public ResponseEntity<ApiResponse<Void>> restoreAbsence(
+            @Parameter(description = "Absence ID") @PathVariable UUID id) {
+        logger.debug("POST /api/v1/absences/{}/restore - Restoring absence", id);
+        absenceService.restoreAbsence(id);
+        return ResponseEntity.ok(ApiResponse.success("Absence restored successfully", null));
+    }
+
+    @GetMapping("/deleted")
+    @Operation(summary = "Get deleted absences", description = "Retrieves all soft-deleted absence records for backup/audit purposes")
+    public ResponseEntity<ApiResponse<List<Absence>>> getDeletedAbsences() {
+        logger.debug("GET /api/v1/absences/deleted - Retrieving deleted absences");
+        List<Absence> deletedAbsences = absenceService.getDeletedAbsences();
+        return ResponseEntity.ok(ApiResponse.success("Deleted absences retrieved successfully", deletedAbsences));
     }
 }

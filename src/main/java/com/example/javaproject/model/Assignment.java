@@ -65,6 +65,12 @@ public class Assignment {
     
     @Column(name = "attachment_file_type")
     private String attachmentFileType;
+
+    @Column(name = "deleted")
+    private Boolean deleted = false;
+
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
     
     public Assignment() {}
     
@@ -80,6 +86,7 @@ public class Assignment {
         if (maxFileSizeMB == null) {
             maxFileSizeMB = 10;
         }
+        this.deleted = false;
     }
     
     // Getters and Setters
@@ -130,4 +137,9 @@ public class Assignment {
     
     public String getAttachmentFileType() { return attachmentFileType; }
     public void setAttachmentFileType(String attachmentFileType) { this.attachmentFileType = attachmentFileType; }
+    
+    public Boolean getDeleted() { return deleted; }
+    public void setDeleted(Boolean deleted) { this.deleted = deleted; }
+    public LocalDateTime getDeletedAt() { return deletedAt; }
+    public void setDeletedAt(LocalDateTime deletedAt) { this.deletedAt = deletedAt; }
 }

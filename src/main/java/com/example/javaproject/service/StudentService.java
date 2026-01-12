@@ -110,4 +110,18 @@ public class StudentService {
         studentRepository.deleteById(id);
         logger.info("Student deleted successfully with ID: {}", id);
     }
+
+    /**
+     * Retrieves students by group.
+     *
+     * @param groupe the group name
+     * @return list of students in the group
+     */
+    @Transactional(readOnly = true)
+    public List<Student> getStudentsByGroup(String groupe) {
+        logger.debug("Retrieving students by group: {}", groupe);
+        List<Student> students = studentRepository.findByGroupe(groupe);
+        logger.info("Retrieved {} students in group {}", students.size(), groupe);
+        return students;
+    }
 }

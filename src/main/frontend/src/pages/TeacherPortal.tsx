@@ -95,6 +95,13 @@ const TeacherPortal: React.FC = () => {
     feedback: ''
   });
   
+  // Absence marking state
+  const [selectedScheduleForAbsence, setSelectedScheduleForAbsence] = useState<any>(null);
+  const [absenceDate, setAbsenceDate] = useState<string>('');
+  const [classStudents, setClassStudents] = useState<any[]>([]);
+  const [selectedAbsentStudents, setSelectedAbsentStudents] = useState<Set<string>>(new Set());
+  const [absenceLoading, setAbsenceLoading] = useState(false);
+  
   // Profile state
   const [profileDialogOpen, setProfileDialogOpen] = useState(false);
   const [passwordDialogOpen, setPasswordDialogOpen] = useState(false);
@@ -402,6 +409,7 @@ const TeacherPortal: React.FC = () => {
             <Tab icon={<AssignmentIcon />} label="Assignments" iconPosition="start" />
             <Tab icon={<UploadFileIcon />} label="Resources" iconPosition="start" />
             <Tab icon={<ScheduleIcon />} label="Schedule" iconPosition="start" />
+            <Tab icon={<CheckCircleIcon />} label="Mark Absences" iconPosition="start" />
             <Tab icon={<PersonIcon />} label="Profile" iconPosition="start" />
           </Tabs>
         </Paper>
@@ -730,6 +738,294 @@ const TeacherPortal: React.FC = () => {
               </Grid>
             )}
           </Paper>
+        </TabPanel>
+
+        {/* Mark Absences Tab */}
+        <TabPanel value={tabValue} index={4}>
+          <Paper sx={{ borderRadius: 3, p: 3 }}>
+            <Typography variant="h6" sx={{ fontWeight: 700, mb: 3, display: 'flex', alignItems: 'center', gap: 1 }}>
+              <CheckCircleIcon sx={{ color: '#10B981' }} /> Mark Student Absences for Past Classes
+            </Typography>
+            
+            {/* Step 1: Select Schedule */}
+            <Box sx={{ mb: 4 }}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 2 }}>
+                Step 1: Select a class from your schedule
+              </Typography>
+              {(portalData?.schedules?.length || 0) === 0 ? (
+                <Alert severity="info">No schedules available</Alert>
+              ) : (
+                <Grid container spacing={2}>
+                  {portalData?.schedules?.map((schedule: any, i: number) => (
+                    <Grid item xs={12} md={6} key={schedule.id || i}>
+                      <Card 
+                        sx={{ 
+                          cursor: 'pointer',
+                          borderRadius: 2,
+                          border: selectedScheduleForAbsence?.id === schedule.id ? '2px solid #10B981' : '1px solid #E2E8F0',
+                          bgcolor: selectedScheduleForAbsence?.id === schedule.id ? '#F0FDF4' : 'white',
+                          transition: 'all 0.2s',
+                          '&:hover': { boxShadow: 2 }
+                        }}
+                        onClick={() => {
+                          setSelectedScheduleForAbsence(schedule);
+                          setClassStudents([]);
+                          setSelectedAbsentStudents(new Set());
+                          setAbsenceDate('');
+                        }}
+                      >
+                        <CardContent>
+                          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <Box>
+                              <Chip label={schedule.jourSemaine} size="small" sx={{ mb: 1, fontWeight: 600 }} />
+                              <Typography variant="h6">{schedule.module?.nom || 'Module'}</Typography>
+                              <Typography variant="body2" sx={{ color: '#64748B' }}>
+                                {schedule.heureDebut} - {schedule.heureFin}
+                              </Typography>
+                              <Typography variant="caption" sx={{ color: '#94A3B8' }}>
+                                Group: {schedule.groupeId}
+                              </Typography>
+                            </Box>
+                            {selectedScheduleForAbsence?.id === schedule.id && (
+                              <CheckCircleIcon sx={{ color: '#10B981', fontSize: 32 }} />
+                            )}
+                          </Box>
+                        </CardContent>
+                      </Card>
+                    </Grid>
+                  ))}
+                </Grid>
+              )}
+            </Box>
+
+            {selectedScheduleForAbsence && (
+              <>
+                {/* Step 2: Select Date */}
+                <Box sx={{ mb: 4, p: 2, bgcolor: '#F8FAFC', borderRadius: 2 }}>
+                  <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 2 }}>
+                    Step 2: Select date of the class
+                  </Typography>
+                  <TextField
+                    type="date"
+                    value={absenceDate}
+                    onChange={(e) => setAbsenceDate(e.target.value)}
+                    fullWidth
+                    InputLabelProps={{ shrink: true }}
+                    inputProps={{ max: new Date().toISOString().split('T')[0] }}
+                  />
+                </Box>
+
+                {/* Step 3: Select Students */}
+                {absenceDate && (
+                  <Box sx={{ mb: 4, p: 2, bgcolor: '#F8FAFC', borderRadius: 2 }}>
+                    <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 2 }}>
+                      Step 3: Mark absent students
+                    </Typography>
+                    {absenceLoading ? (
+                      <CircularProgress />
+                    ) : classStudents.length === 0 ? (
+                      <Alert severity="info">
+                        Click "Load Students" to fetch the list of students in this class
+                      </Alert>
+                    ) : (
+                      <Box sx={{ maxHeight: 400, overflow: 'auto', border: '1px solid #E2E8F0', borderRadius: 2, p: 2 }}>
+                        {classStudents.map((student: any) => (
+                          <Box
+                            key={student.id}
+                            sx={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              p: 1.5,
+                              borderRadius: 1,
+                              bgcolor: selectedAbsentStudents.has(student.id) ? '#FEF3C7' : 'transparent',
+                              '&:hover': { bgcolor: '#F8FAFC' }
+                            }}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={selectedAbsentStudents.has(student.id)}
+                              onChange={(e) => {
+                                const newSet = new Set(selectedAbsentStudents);
+                                if (e.target.checked) {
+                                  newSet.add(student.id);
+                                } else {
+                                  newSet.delete(student.id);
+                                }
+                                setSelectedAbsentStudents(newSet);
+                              }}
+                              style={{ marginRight: 12, cursor: 'pointer', width: 18, height: 18 }}
+                            />
+                            <Box sx={{ flex: 1 }}>
+                              <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                                {student.prenom} {student.nom}
+                              </Typography>
+                              <Typography variant="caption" sx={{ color: '#94A3B8' }}>
+                                {student.email}
+                              </Typography>
+                            </Box>
+                            {selectedAbsentStudents.has(student.id) && (
+                              <Chip label="Absent" size="small" sx={{ bgcolor: '#FCD34D', color: '#92400E', fontWeight: 600 }} />
+                            )}
+                          </Box>
+                        ))}
+                      </Box>
+                    )}
+                  </Box>
+                )}
+
+                {/* Action Buttons */}
+                <Box sx={{ display: 'flex', gap: 2, justifyContent: 'flex-end' }}>
+                  <Button
+                    variant="outlined"
+                    onClick={() => {
+                      setSelectedScheduleForAbsence(null);
+                      setClassStudents([]);
+                      setSelectedAbsentStudents(new Set());
+                      setAbsenceDate('');
+                    }}
+                  >
+                    Reset
+                  </Button>
+                  {classStudents.length === 0 && absenceDate && (
+                    <Button
+                      variant="contained"
+                      onClick={async () => {
+                        try {
+                          setAbsenceLoading(true);
+                          const response = await apiClient.get(
+                            `/students/group/${selectedScheduleForAbsence.groupeId}`
+                          );
+                          if (response.data.success) {
+                            setClassStudents(response.data.data || []);
+                          }
+                        } catch (err: any) {
+                          console.error('Error loading students:', err);
+                          alert('Failed to load students: ' + (err.response?.data?.message || err.message));
+                        } finally {
+                          setAbsenceLoading(false);
+                        }
+                      }}
+                      sx={{ bgcolor: '#6366F1', '&:hover': { bgcolor: '#4F46E5' } }}
+                    >
+                      Load Students
+                    </Button>
+                  )}
+                  {classStudents.length > 0 && (
+                    <Button
+                      variant="contained"
+                      startIcon={<SaveIcon />}
+                      onClick={async () => {
+                        try {
+                          setAbsenceLoading(true);
+                          const absentIds = Array.from(selectedAbsentStudents);
+                          
+                          await apiClient.post('/absences/batch-mark', {
+                            absentStudentIds: absentIds
+                          }, {
+                            params: {
+                              scheduleId: selectedScheduleForAbsence.id,
+                              date: absenceDate,
+                              teacherId: teacherId
+                            }
+                          });
+                          
+                          setSnackbar({
+                            open: true,
+                            message: `Marked ${absentIds.length} student(s) as absent`,
+                            severity: 'success'
+                          });
+                          
+                          // Reset form
+                          setSelectedScheduleForAbsence(null);
+                          setClassStudents([]);
+                          setSelectedAbsentStudents(new Set());
+                          setAbsenceDate('');
+                        } catch (err: any) {
+                          console.error('Error marking absences:', err);
+                          setSnackbar({
+                            open: true,
+                            message: 'Failed to mark absences: ' + (err.response?.data?.message || err.message),
+                            severity: 'error'
+                          });
+                        } finally {
+                          setAbsenceLoading(false);
+                        }
+                      }}
+                      disabled={selectedAbsentStudents.size === 0}
+                      sx={{ bgcolor: '#10B981', '&:hover': { bgcolor: '#059669' } }}
+                    >
+                      Save Absences ({selectedAbsentStudents.size})
+                    </Button>
+                  )}
+                </Box>
+              </>
+            )}
+          </Paper>
+        </TabPanel>
+
+        {/* Profile Tab */}
+        <TabPanel value={tabValue} index={5}>
+          <Grid container spacing={3}>
+            <Grid item xs={12} md={6}>
+              <Paper sx={{ borderRadius: 3, p: 3 }}>
+                <Typography variant="h6" sx={{ fontWeight: 700, mb: 3, display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <PersonIcon sx={{ color: '#10B981' }} /> Personal Information
+                </Typography>
+                <Box sx={{ mb: 3 }}>
+                  <Typography variant="body2" sx={{ color: '#64748B', mb: 0.5 }}>Full Name</Typography>
+                  <Typography variant="h6">{portalData?.teacher?.prenom} {portalData?.teacher?.nom}</Typography>
+                </Box>
+                <Box sx={{ mb: 3 }}>
+                  <Typography variant="body2" sx={{ color: '#64748B', mb: 0.5 }}>Email</Typography>
+                  <Typography>{portalData?.teacher?.email}</Typography>
+                </Box>
+                <Box sx={{ mb: 3 }}>
+                  <Typography variant="body2" sx={{ color: '#64748B', mb: 0.5 }}>Specialty</Typography>
+                  <Typography>{portalData?.teacher?.specialite || 'N/A'}</Typography>
+                </Box>
+                <Box sx={{ mb: 3 }}>
+                  <Typography variant="body2" sx={{ color: '#64748B', mb: 0.5 }}>Status</Typography>
+                  <Chip label={portalData?.teacher?.statusEmploi || 'ACTIF'} color="success" size="small" />
+                </Box>
+                <Button
+                  variant="contained"
+                  startIcon={<SaveIcon />}
+                  onClick={() => setProfileDialogOpen(true)}
+                  sx={{ mr: 2, bgcolor: '#10B981', '&:hover': { bgcolor: '#059669' } }}
+                >
+                  Edit Profile
+                </Button>
+                <Button
+                  variant="outlined"
+                  startIcon={<LockIcon />}
+                  onClick={() => setPasswordDialogOpen(true)}
+                >
+                  Change Password
+                </Button>
+              </Paper>
+            </Grid>
+            <Grid item xs={12} md={6}>
+              <Paper sx={{ borderRadius: 3, p: 3 }}>
+                <Typography variant="h6" sx={{ fontWeight: 700, mb: 3, display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <InsightsIcon sx={{ color: '#6366F1' }} /> Teaching Summary
+                </Typography>
+                <Box sx={{ mb: 3 }}>
+                  <Typography variant="body2" sx={{ color: '#64748B', mb: 0.5 }}>Teaching Modules</Typography>
+                  <Typography variant="h4" sx={{ fontWeight: 800, color: '#10B981' }}>{portalData?.teachingModules?.length || 0}</Typography>
+                </Box>
+                <Box sx={{ mb: 3 }}>
+                  <Typography variant="body2" sx={{ color: '#64748B', mb: 0.5 }}>Total Students</Typography>
+                  <Typography variant="h4" sx={{ fontWeight: 800, color: '#6366F1' }}>
+                    {new Set(portalData?.teachingModules?.flatMap((m: any) => m.students?.map((s: any) => s.id) || [])).size || 0}
+                  </Typography>
+                </Box>
+                <Box sx={{ mb: 3 }}>
+                  <Typography variant="body2" sx={{ color: '#64748B', mb: 0.5 }}>Assignments Created</Typography>
+                  <Typography variant="h4" sx={{ fontWeight: 800, color: '#F59E0B' }}>{assignments.length}</Typography>
+                </Box>
+              </Paper>
+            </Grid>
+          </Grid>
         </TabPanel>
 
         {/* Upload Resource Dialog */}

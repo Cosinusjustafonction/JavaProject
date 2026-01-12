@@ -97,4 +97,16 @@ public class StudentController {
         studentService.deleteStudent(id);
         return ResponseEntity.ok(ApiResponse.success("Student deleted successfully", null));
     }
+
+    @GetMapping("/group/{groupName}")
+    @Operation(summary = "Get students by group", description = "Retrieves all students in a specific group")
+    @ApiResponses(value = {
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Successfully retrieved students")
+    })
+    public ResponseEntity<ApiResponse<List<Student>>> getStudentsByGroup(
+            @Parameter(description = "Group name", required = true) @PathVariable String groupName) {
+        logger.debug("GET /api/v1/students/group/{} - Retrieving students in group", groupName);
+        List<Student> students = studentService.getStudentsByGroup(groupName);
+        return ResponseEntity.ok(ApiResponse.success("Students retrieved successfully", students));
+    }
 }
